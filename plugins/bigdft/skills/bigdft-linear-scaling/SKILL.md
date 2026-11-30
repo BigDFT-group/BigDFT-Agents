@@ -1,6 +1,6 @@
 ---
 name: bigdft-linear-scaling
-description: Configure linear scaling calculations in BigDFT. Covers lin_basis_params (nbasis, rloc, confinement), ig_occupation, and how to add support for new elements. The number of basis functions depends on the pseudopotential electron count. Use when setting up or extending linear scaling calculations.
+description: Configure linear scaling BigDFT for organic or molecular systems and materials, choosing linear or linear plus linear_convergence as appropriate. Set support functions, localization radii, and occupations consistently with pseudopotentials, and diagnose convergence.
 user-invocable: true
 allowed-tools: Read, Write, Bash, Glob, Grep
 ---
@@ -9,13 +9,88 @@ allowed-tools: Read, Write, Bash, Glob, Grep
 
 Linear scaling BigDFT uses localized support functions instead of global wavefunctions. Each atom gets a set of support functions whose number and shape are controlled by `lin_basis_params`, and whose initial occupation is set by `ig_occupation`. These must be consistent with the pseudopotential's valence electron count.
 
+## Choose the profile for the system
+
+The basic `linear` profile mainly works well for organic and molecular systems, including water droplets. Use it as the starting point for those systems:
+
+```yaml
+import: linear
+```
+
+For materials and extended systems, including periodic bulk silicon, **recommend `linear` plus `linear_convergence` from the outset**. Do not wait through repeated poorly converged runs with the basic profile before considering this existing option. Check that the built version provides the supplement, and load both in this order:
+
+```yaml
+import: [linear, linear_convergence]
+```
+
+Retain the user's system, boundary conditions, XC, pseudopotentials and grid settings as explicit input. For example, a requested PBE/NLCC calculation at hgrid 0.5 should keep those settings when changing profiles; the convergence profile does not select pseudopotentials.
+
+The verified profile definition supplies:
+
+| Setting | Value |
+|---------|-------|
+| `lin_kernel.rpnrm_cv` | `1e-10` |
+| `lin_general.nit` | `100` outer iterations |
+| `lin_basis.nit` | `2` support-function iterations per outer step |
+| `perf.adjust_kernel_iterations` | `No` |
+| `perf.adjust_kernel_threshold` | `No` |
+
+It disables adaptive kernel iteration/threshold changes. Check the expanded effective input in the logfile to confirm the settings used by the executable. These values are version-dependent; the source snapshot for the actual build is authoritative.
+
+Also use this supplement when an organic or molecular calculation has stalled or unstable support/kernel self-consistency. The materials recommendation is a starting-point choice, not a guarantee of convergence: verify residuals and effective settings. A profile change does not by itself fix localization regions that do not fit a periodic cell, large support-function boundary values, or a large `Tr(H)` consistency error. Diagnose those separately rather than hiding them by shrinking radii or Hamiltonian padding.
+
+`lin_general.hybrid` names a support-function/kernel optimization mode; it does not select a hybrid XC functional.
+
+Other profiles have different purposes:
+
+- `linear_accurate`, `linear_moderate`, `linear_fast`: accuracy/speed presets, not interchangeable convergence fixes. They may override grid/XC/basis settings, so keep user-selected values explicit.
+- `linear_purify`: supplements `linear` to select NTPoly purification; it changes the kernel solver and requires a working NTPoly build.
+- `linear_laura`: marked temporary in the source; inspect its definition and version before choosing it.
+- `linear_virtual`, `linear_fragments`: restart/virtual-state or fragment workflows, not generic convergence profiles.
+
+Profile definitions: [BigDFT input profiles](https://gitlab.com/l_sim/bigdft-suite/-/blob/devel/bigdft/src/input_variables_definition.yaml). Verify availability against the installed version before relying on this list.
+
+
+## Periodic bulk silicon
+
+For a fresh bulk-silicon linear calculation, recommend the materials profile
+above and **nine support functions per Si (sp+d polarization)**, unless the
+user requests a minimal basis or supplies a basis already validated for the
+system. Set the initial occupations together with the basis:
+
+```yaml
+import: [linear, linear_convergence]
+lin_basis_params:
+  Si:
+    nbasis: 9
+ig_occupation:
+  Si:
+    3s: 2.0
+    3p: 2.0
+    3d: 0.0
+```
+
+This is for a four-valence-electron Si pseudopotential. The empty 3d shell
+provides five initial polarization orbitals; it adds no electrons. Setting
+`nbasis: 9` alone can exceed the number of input-guess atomic orbitals.
+The `linear` profile's built-in four-function Si basis is a minimum, not the
+recommended bulk starting point. Keep it when explicitly requested, and test
+its convergence and accuracy rather than silently changing the user's basis.
+
+Before launching, check both support and Hamiltonian localization-region grid
+sizes against the periodic cell. Do not shrink radii or Hamiltonian padding
+just to make a small cell fit. See [periodic silicon setup and convergence
+checks](references/periodic-silicon.md) for the tested recipe, cell-fit failures,
+and the limits of the evidence. Use the actual executable's expanded settings
+and a dry run to verify fit and memory.
+
 ## The Key Relationship
 
 ```
 Pseudopotential → valence electrons → orbital shells → nbasis + ig_occupation
 ```
 
-The pseudopotential determines how many valence electrons each element has. Those electrons occupy atomic orbital shells (s, p, d, f), which determines how many support functions (`nbasis`) are needed. The `ig_occupation` tells BigDFT how to distribute electrons across those shells for the initial guess.
+The pseudopotential determines the valence electron count. Occupied atomic shells suggest a minimum basis; additional polarization shells can be needed for a solid even when their initial occupation is zero. `ig_occupation` supplies the input-guess shells and distributes the physical electrons among them. Choose `nbasis` and these shells together.
 
 ### nbasis and Orbital Types
 
@@ -23,14 +98,14 @@ The pseudopotential determines how many valence electrons each element has. Thos
 |--------|----------|------------|---------|
 | 1 | s | 1 | Elements with 1-2 valence e⁻ in s shell (H, Li, Na, K) |
 | 4 | s, p | 1+3 | Elements with valence e⁻ in s+p shells (C, N, O, Si, Cl) |
-| 9 | s, p, d | 1+3+5 | Transition metals with d electrons (Cu, W) |
+| 9 | s, p, d | 1+3+5 | Polarized bulk Si; transition metals with d electrons (Cu, W) |
 | 16 | s, p, d, f | 1+3+5+7 | Lanthanides/actinides with f electrons |
 
-The formula: `nbasis = sum of (2l+1)` for each angular momentum channel l that is occupied.
+A complete-shell basis has `sum(2l+1)` orbitals over the included shells, including empty polarization shells. The input guess must provide at least `nbasis` orbitals, while the occupation sum must match the pseudopotential electron count. These are separate constraints.
 
 ## Built-In Element Parameters
 
-These elements are defined in the `linear` profile in BigDFT's input variable definitions. They work out of the box.
+These are built-in `linear` profile values, not a guarantee of convergence or basis quality. In particular, the four-function Si entry is the program default; use the polarized bulk recipe above as the agent recommendation. Verify values against the actual build.
 
 ### Light Elements (s-only, nbasis=1)
 
@@ -112,7 +187,7 @@ Based on the valence electron configuration:
 | Semicore s + p + d | 9-13 | Fe(16) with 3s3p semicore |
 | s + p + d + f electrons | 16 | Lanthanides |
 
-**Rule:** nbasis must provide enough orbitals to hold all valence electrons. For transition metals with semicore states, you may need more than the minimum.
+**Rule:** `nbasis` must provide enough orbitals to hold all valence electrons and must not exceed the available input-guess orbitals. Electron capacity alone does not establish basis quality: main-group solids can need empty polarization shells, and semicore states can require more than a minimal basis.
 
 ### 3. Choose rloc (Localization Radius)
 
@@ -255,12 +330,15 @@ ig_occupation:
 `NTPOLY`, `DIRMIN`.
 
 **Default to CheSS/FOE. It is the supported path and the one that works best
-in practice.** The `linear` profile already selects it, so for almost every
-calculation the answer is simply:
+in practice.** Both recommended profile routes keep FOE. For organic or
+molecular systems start with:
 
 ```yaml
 import: linear
 ```
+
+For materials and extended systems, use `import: [linear, linear_convergence]`
+as described above.
 
 Do not reach for another solver unless there is a specific reason. If a user
 asks for NTPoly or DIRMIN without saying why, check whether CheSS has actually
@@ -681,7 +759,7 @@ ig_occupation:
 | Problem | Likely Cause | Fix |
 |---------|-------------|-----|
 | "electrons != occupation" warning | ig_occupation sum doesn't match PSP | Adjust ig_occupation to sum to PSP electron count |
-| Support functions not converging | rloc too small, confinement too tight | Increase rloc, decrease ao_confinement |
+| Support functions not converging | Adaptive kernel/support optimization, insufficient radii or unsuitable confinement | For materials, confirm `linear_convergence` is loaded with `linear`; inspect residuals, boundary/trace warnings and radii before changing several parameters |
 | Very slow calculation | rloc or rloc_kernel too large | Reduce to smallest stable values |
 | Linear scaling gives wrong energy | nbasis too small for element | Increase nbasis to next tier (1→4, 4→9, 9→16) |
 | Missing element error | No lin_basis_params for element | Add entry for every element in system |
