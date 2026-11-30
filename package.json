@@ -1,0 +1,24 @@
+{
+  "name": "bigdft-agents",
+  "version": "0.1.0",
+  "description": "BigDFT agent skills as a Pi package: install and use BigDFT, develop its Fortran internals, and drive RemoteManager campaigns. The laraq plugin needs Claude Code subagents and is not included.",
+  "keywords": [
+    "pi-package",
+    "bigdft",
+    "dft",
+    "electronic-structure",
+    "remotemanager"
+  ],
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BigDFT-group/BigDFT-Agents"
+  },
+  "pi": {
+    "skills": [
+      "./plugins/bigdft/skills",
+      "./plugins/bigdft-dev/skills",
+      "./plugins/remotemanager/skills"
+    ]
+  }
+}

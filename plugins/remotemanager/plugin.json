@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "remotemanager",
+  "version": "0.1.3",
+  "description": "Create and manage RemoteManager Dataset campaigns on local and HPC computers, including TGCC Irene configurations.",
+  "author": {
+    "name": "HPC-Agents maintainers"
+  },
+  "repository": "https://github.com/BigDFT-group/BigDFT-Agents",
+  "keywords": [
+    "hpc",
+    "remotemanager",
+    "dataset",
+    "campaign",
+    "bigdft",
+    "irene"
+  ]
+}

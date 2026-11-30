@@ -72,6 +72,52 @@ end-user vs. Fortran-developer skills), prefer a second plugin over deeper
 prefixing or subdirectories — skill discovery expects a flat `skills/*/SKILL.md`
 layout, and a second plugin lets users install only the group they need.
 
+## Harness Targets
+
+One set of plugins serves several harnesses. Each reads a different file:
+
+| Harness | Reads |
+|---|---|
+| Claude Code, VS Code (GitHub Copilot Chat) | `.claude-plugin/marketplace.json`, `plugins/<name>/.claude-plugin/plugin.json` |
+| Codex | `.agents/plugins/marketplace.json`, `plugins/<name>/.codex-plugin/plugin.json` |
+| Hermes (Agent Plugins v1) | `plugins/<name>/plugin.json`, and `mcp.json` when the plugin starts MCP servers |
+| Pi | root `package.json`, its `pi.skills` array |
+| OpenCode | nothing in this repo; the README gives a config snippet that points at the skill directories |
+
+Keep them consistent:
+
+- `plugins/<name>/.claude-plugin/plugin.json` and `.mcp.json` are the source of
+  truth. **Do not hand-edit `plugin.json` or `mcp.json` at the plugin root**;
+  run `python scripts/render_manifests.py` and commit the result. `--check`
+  exits non-zero if they are stale, and also if `.codex-plugin/plugin.json`
+  (hand-written, because it carries Codex display metadata) disagrees with the
+  Claude manifest on name, version, description, author, repository or
+  keywords. Bump a version in both.
+- Claude Code ignores Codex's `interface` block and warns about it, so keep
+  `interface` only in `.codex-plugin/plugin.json`.
+- `package.json`'s `pi.skills` lists only skills that work without Claude Code
+  subagents. `laraq` is excluded on purpose: its skill drives subagents Pi
+  cannot run. Add a new plugin there only if its skills are self-contained,
+  and note that Pi gets MCP servers through `pi mcp add`, not the package.
+- When you add a plugin or change what a harness can run, update the support
+  table and the install sections in `README.md`, and test the commands you
+  document (see below).
+
+Install commands in the README were checked against the real tools in an
+isolated profile, not just validated. Do the same when you change them:
+
+```bash
+HERMES_HOME=$(mktemp -d) hermes plugins install "file://$PWD#plugins/<name>" --enable
+PI_CODING_AGENT_DIR=$(mktemp -d) pi install "$PWD"
+CODEX_HOME=$(mktemp -d) codex plugin marketplace add "$PWD"
+claude plugin validate .
+```
+
+Hermes blocks a plugin whose skills trip its scanner (`allowed-tools`
+frontmatter and `os.environ` in snippets are enough for `bigdft`), so the
+README tells users to add `--force` for that one. If you change which plugins
+need it, change the README with them.
+
 ## MCP Launcher Pattern
 
 Prefer generic launch metadata such as:

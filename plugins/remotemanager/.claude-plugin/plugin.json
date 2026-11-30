@@ -15,21 +15,5 @@
     "irene"
   ],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
-  "interface": {
-    "displayName": "RemoteManager",
-    "shortDescription": "Run RemoteManager Dataset campaigns from Codex.",
-    "longDescription": "Create, inspect, run, and retrieve RemoteManager Dataset campaigns on local or HPC targets through the external remotemanager-MCP server.",
-    "developerName": "HPC-Agents maintainers",
-    "category": "Productivity",
-    "capabilities": [
-      "Interactive",
-      "Write"
-    ],
-    "defaultPrompt": [
-      "Configure remotemanager-MCP for first use.",
-      "List available RemoteManager campaign functions.",
-      "Create a RemoteManager campaign on Irene."
-    ]
-  }
+  "mcpServers": "./.mcp.json"
 }
