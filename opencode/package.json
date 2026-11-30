@@ -1,0 +1,19 @@
+{
+  "name": "bigdft-agents-opencode",
+  "version": "0.1.0",
+  "description": "OpenCode plugin for BigDFT-Agents: registers the RemoteManager MCP server and contributes the bigdft, bigdft-dev and remotemanager skills.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "^2.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  }
+}

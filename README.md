@@ -135,39 +135,17 @@ pi mcp list
 
 ### OpenCode
 
-OpenCode reads skills from directories in its config. Clone once:
-
 ```sh
-git clone https://github.com/BigDFT-group/BigDFT-Agents.git
+opencode plugin add 'github:BigDFT-group/BigDFT-Agents#main'
 ```
 
-Then add this to `~/.config/opencode/opencode.json` (or a project's
-`opencode.json`), replacing `/path/to` with the clone's location and dropping
-any plugin you don't use:
+This loads the `bigdft`, `bigdft-dev`, and `remotemanager` skills and starts
+the RemoteManager MCP server. To load only some, point OpenCode at a clone
+instead and list them in `options`:
 
 ```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "skills": [
-    "/path/to/BigDFT-Agents/plugins/bigdft/skills",
-    "/path/to/BigDFT-Agents/plugins/bigdft-dev/skills",
-    "/path/to/BigDFT-Agents/plugins/remotemanager/skills"
-  ],
-  "mcp": {
-    "remotemanager-generic": {
-      "type": "local",
-      "command": [
-        "uv", "tool", "run", "--quiet",
-        "--from", "git+https://gitlab.com/luigigenovese/remotemanager-mcp.git@master",
-        "remotemanager-generic-mcp"
-      ],
-      "enabled": true
-    }
-  }
-}
+{ "plugins": [{ "package": "/path/to/BigDFT-Agents", "options": { "plugins": ["bigdft"] } }] }
 ```
-
-Check the server with `opencode mcp list`; update the skills with `git pull`.
 
 ### Anything else
 
