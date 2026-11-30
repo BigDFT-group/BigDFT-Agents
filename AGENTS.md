@@ -82,7 +82,7 @@ One set of plugins serves several harnesses. Each reads a different file:
 | Codex | `.agents/plugins/marketplace.json`, `plugins/<name>/.codex-plugin/plugin.json` |
 | Hermes (Agent Plugins v1) | `plugins/<name>/plugin.json`, and `mcp.json` when the plugin starts MCP servers |
 | Pi | root `package.json`, its `pi.skills` array |
-| OpenCode | nothing in this repo; the README gives a config snippet that points at the skill directories |
+| OpenCode | `opencode/src/index.ts`, the plugin the root `package.json` `exports` points at |
 
 Keep them consistent:
 
@@ -95,10 +95,15 @@ Keep them consistent:
   keywords. Bump a version in both.
 - Claude Code ignores Codex's `interface` block and warns about it, so keep
   `interface` only in `.codex-plugin/plugin.json`.
-- `package.json`'s `pi.skills` lists only skills that work without Claude Code
-  subagents. `laraq` is excluded on purpose: its skill drives subagents Pi
-  cannot run. Add a new plugin there only if its skills are self-contained,
-  and note that Pi gets MCP servers through `pi mcp add`, not the package.
+- `package.json`'s `pi.skills` and the OpenCode plugin's `OFFERED` list name only
+  plugins that work without Claude Code subagents. `laraq` is excluded from
+  both on purpose: its skill drives subagents they cannot run. Add a new plugin
+  to both only if its skills are self-contained. Pi gets MCP servers through
+  `pi mcp add`, not the package; the OpenCode plugin registers the
+  RemoteManager server itself, reading it from `plugins/remotemanager/.mcp.json`
+  so there is one copy of the command.
+- `opencode/` is TypeScript. After editing it, run `npm install && npx tsc -p .`
+  inside `opencode/` (no output means it type-checks).
 - When you add a plugin or change what a harness can run, update the support
   table and the install sections in `README.md`, and test the commands you
   document (see below).
@@ -109,6 +114,11 @@ isolated profile, not just validated. Do the same when you change them:
 ```bash
 HERMES_HOME=$(mktemp -d) hermes plugins install "file://$PWD#plugins/<name>" --enable
 PI_CODING_AGENT_DIR=$(mktemp -d) pi install "$PWD"
+# OpenCode: a real run is the only reliable check (`opencode mcp list` and the
+# API do not show plugin-registered resources). In a throwaway project whose
+# opencode.json has {"plugins": [{"package": "<this checkout>"}]}:
+opencode run --standalone --archived --print-logs --log-level debug \
+  "List the exact names of every skill available to you. Do not call any tools."
 CODEX_HOME=$(mktemp -d) codex plugin marketplace add "$PWD"
 claude plugin validate .
 ```
