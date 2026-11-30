@@ -25,7 +25,7 @@ Using another agent? Jump to [Install](#install).
 | Plugin | What your agent can do with it | Needs |
 |---|---|---|
 | `bigdft` | Use BigDFT: build it from source, write input files, construct PyBigDFT systems, set pseudopotentials and linear scaling, read logfiles. | skills only |
-| `bigdft-dev` | Work on BigDFT's Fortran: guides to Futile, ATlab, liborbs, PSolver, KB projectors, and the input-variable pipeline. | skills only |
+| `bigdft-dev` | Work on BigDFT's Fortran: guides to Futile, ATlab, liborbs, PSolver, KB projectors, and the input-variable pipeline, plus performance tuning with calibrated kernels and application validation. | skills only |
 | `remotemanager` | Run RemoteManager Dataset campaigns on local and HPC machines. The MCP server lives in the external [remotemanager-MCP](https://gitlab.com/luigigenovese/remotemanager-mcp) repository. | `uv` |
 | `laraq` | Turn a natural-language request into BigDFT Python code: research the docs, validate, dry-run, and execute in-process. Remote runs go through `remotemanager`. | `uv`, subagents |
 

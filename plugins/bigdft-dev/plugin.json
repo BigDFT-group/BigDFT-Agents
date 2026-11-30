@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bigdft-dev",
-  "version": "0.1.0",
-  "description": "Developer guides for BigDFT's Fortran libraries and internals: Futile, ATlab, liborbs, PSolver, KB projectors, and the input-variable pipeline. Use when writing or modifying BigDFT source code.",
+  "version": "0.1.1",
+  "description": "Developer guides for BigDFT's Fortran libraries and performance tuning: Futile, ATlab, liborbs, PSolver, KB projectors, the input-variable pipeline, and measured kernel optimization.",
   "author": {
     "name": "William Dawson"
   },
@@ -18,6 +18,8 @@
     "hpc",
     "linear-scaling",
     "confinement",
-    "restart"
+    "restart",
+    "performance",
+    "profiling"
   ]
 }
