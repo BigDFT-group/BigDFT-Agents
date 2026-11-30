@@ -1,5 +1,6 @@
 {
   "name": "bigdft-agents-marketplace",
+  "description": "Skills, MCP servers and agents for using, developing and automating the BigDFT electronic structure code.",
   "owner": {
     "name": "HPC-Agents maintainers"
   },

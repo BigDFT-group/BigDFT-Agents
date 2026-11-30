@@ -1,77 +1,63 @@
 # BigDFT-Agents
 
-Claude Code and Codex plugin marketplace for the [BigDFT](https://bigdft.org)
-electronic structure code: install and use BigDFT, generate and run BigDFT
-calculations from natural language, and drive RemoteManager campaigns, all
-from the agent.
+**Let your AI coding agent install, run, and develop [BigDFT](https://bigdft.org).**
 
-## Cluster access moved to HPC Rookery
+Skills, MCP servers, and agents for the BigDFT electronic structure code,
+packaged as plugins for Claude Code, Codex, VS Code (GitHub Copilot Chat),
+Hermes, Pi, and OpenCode.
 
-Submitting and monitoring jobs on TGCC **Irene** used to live here as the
-`irene` plugin. It now lives in
-[HPC Rookery](https://github.com/william-dawson/hpc-rookery), which serves
-Irene alongside every other machine through one server, with this repo's
-Irene guide, facts and skill content merged into it.
+## Quick start
 
-Install the two Rookery plugins next to these:
+In Claude Code:
 
-```
-/plugin marketplace add william-dawson/hpc-rookery
-/plugin install hpc@hpc-marketplace
-/plugin install hpc-irene@hpc-marketplace
+```text
+/plugin marketplace add BigDFT-group/BigDFT-Agents
+/plugin install bigdft@bigdft-agents-marketplace
+/reload-plugins
 ```
 
-Rookery's tools take a facility argument, so an Irene call is
-`get_resources(facility="irene")` rather than `get_resources()`. Settings move
-from `~/.hpc-agent/irene.json`'s old shape to Rookery's — the same file path,
-and `irene-configuring` there walks through it.
+Then ask: *"Help me install BigDFT from source on this machine."*
 
-See [`AGENTS.md`](AGENTS.md) for the design rules an agent working on this
-repo should know.
+Using another agent? Jump to [Install](#install).
 
-## Included Plugins
+## What's inside
 
-This marketplace currently distributes four plugins:
+| Plugin | What your agent can do with it | Needs |
+|---|---|---|
+| `bigdft` | Use BigDFT: build it from source, write input files, construct PyBigDFT systems, set pseudopotentials and linear scaling, read logfiles. | skills only |
+| `bigdft-dev` | Work on BigDFT's Fortran: guides to Futile, ATlab, liborbs, PSolver, KB projectors, and the input-variable pipeline, plus performance tuning with calibrated kernels and application validation. | skills only |
+| `remotemanager` | Run RemoteManager Dataset campaigns on local and HPC machines. The MCP server lives in the external [remotemanager-MCP](https://gitlab.com/luigigenovese/remotemanager-mcp) repository. | `uv` |
+| `laraq` | Turn a natural-language request into BigDFT Python code: research the docs, validate, dry-run, and execute in-process. Remote runs go through `remotemanager`. | `uv`, subagents |
 
-- `remotemanager`: RemoteManager Dataset campaign tools. The Python MCP server
-  remains in the external `remotemanager-MCP` repository and is installed at
-  launch time with `uv tool run`. User-specific paths are read from
-  `~/.config/remotemanager-mcp/config.yaml`, not from marketplace metadata.
-- `bigdft`: skills for using the BigDFT electronic structure code as an end
-  user -- install from source, generate input files, build PyBigDFT systems,
-  configure pseudopotentials and linear scaling, and parse logfile output.
-  Skills only, no MCP server. Remote execution of BigDFT calculations uses
-  the `remotemanager` plugin above.
-- `bigdft-dev`: developer guides for BigDFT's Fortran internals -- Futile,
-  ATlab, liborbs, PSolver, KB projectors, the input-variable pipeline, and
-  performance tuning with calibrated kernels and application validation.
-  Skills only, no MCP server.
-- `laraq`: generate, validate, dry-run, and execute BigDFT Python code from
-  natural-language queries, via RAG research over the BigDFT documentation
-  and subagent-driven analysis (intent extraction, physics-parameter
-  extraction, feasibility checking, query expansion, code generation).
-  Execution is always in-process; remote/HPC submission of the generated
-  code uses the `remotemanager` plugin above, same as `bigdft`.
+Where each one runs:
 
-Project-wide marketplace maintenance rules live in `AGENTS.md`.
+| | Claude Code | Codex | VS Code | Hermes | Pi | OpenCode |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| `bigdft` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `bigdft-dev` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `remotemanager` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `laraq` | ✓ | ✓ [¹](#codex) | – | – | – | – |
+
+`laraq`'s analysis steps are Claude Code subagents, so it needs a harness that
+can run them. Elsewhere, use `bigdft` for guidance and `remotemanager` to run.
+
+### Try it
+
+- **bigdft**: *"Write an input file for a geometry optimization of this
+  molecule."* · *"Summarize the energies and convergence in this logfile."*
+- **remotemanager**: *"Set up RemoteManager for first use."*
+- **laraq**: *"Generate BigDFT code to build a water molecule and compute its
+  total energy."*
 
 ## Install
 
-### Prerequisite: uv
+`remotemanager` and `laraq` start their MCP servers with `uv tool run`, so
+[install `uv`](https://docs.astral.sh/uv/getting-started/installation/) first
+and restart your agent so it sees your `PATH` (an agent launched from a
+desktop menu may not; use the [manual setup](#anything-else) with an absolute
+path to `uv`). `bigdft` and `bigdft-dev` need neither.
 
-The `remotemanager` and `laraq` plugins start their MCP servers with
-`uv tool run`, so [`uv`](https://docs.astral.sh/uv/) must be installed and on
-your `PATH` before Claude Code or Codex starts them:
-
-```bash
-brew install uv        # or: curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-Restart Claude Code or Codex after installing uv so the plugin process
-inherits the updated `PATH`. If the host application is launched from a
-desktop menu rather than a shell, it may not inherit `PATH` at all — in
-that case, use the manual `.mcp.json` form below with an absolute path to
-`uv` instead of relying on `PATH`.
+Install only the plugins you use. You can add more later.
 
 ### Claude Code
 
@@ -81,17 +67,144 @@ that case, use the manual `.mcp.json` form below with an absolute path to
 /reload-plugins
 ```
 
-Swap `bigdft` for `bigdft-dev`, `remotemanager`, or `laraq` to install the
-other plugins. `bigdft` and `bigdft-dev` are skills only -- no `uv`, MCP
-server, or `PATH` setup needed.
+Swap `bigdft` for `bigdft-dev`, `remotemanager`, or `laraq`, or browse with
+`/plugin`.
 
 ### Codex
 
-```text
+```sh
 codex plugin marketplace add BigDFT-group/BigDFT-Agents
 ```
 
-Then open `/plugins`, install the plugins you want, and start a new thread.
+Then open `/plugins`, select `bigdft-agents-marketplace`, install what you
+want, and start a new thread.
 
-For Irene jobs, add HPC Rookery's marketplace as shown at the top of this
-file and run `/irene-demo` from there.
+Codex cannot bundle agents in a plugin, so `laraq` needs one extra step. From
+a checkout of this repository:
+
+```sh
+mkdir -p ~/.codex/agents
+cp plugins/laraq/codex-agents/*.toml ~/.codex/agents/
+```
+
+(Use `<project>/.codex/agents/` to limit them to one project.)
+
+### VS Code (GitHub Copilot Chat)
+
+Open the Command Palette (`Cmd+Shift+P` on macOS, `Ctrl+Shift+P` elsewhere),
+run **Chat: Add Plugin Marketplace**, and enter:
+
+```text
+https://github.com/BigDFT-group/BigDFT-Agents
+```
+
+Then open **Chat: Manage Plugin Marketplaces**, pick
+`bigdft-agents-marketplace`, and click **Install** on the plugins you want.
+They land in `~/.copilot/installed-plugins/bigdft-agents-marketplace/`.
+
+### Hermes
+
+Hermes installs each plugin by path, one command per plugin:
+
+```sh
+hermes plugins install BigDFT-group/BigDFT-Agents/plugins/bigdft --enable --force
+hermes plugins install BigDFT-group/BigDFT-Agents/plugins/bigdft-dev --enable
+hermes plugins install BigDFT-group/BigDFT-Agents/plugins/remotemanager --enable
+```
+
+`bigdft` needs `--force`: Hermes blocks third-party plugins its scanner has
+findings on, and here they are low severity (skills that declare
+`allowed-tools`, and Python snippets that read `os.environ`). Read what Hermes
+prints, then re-run with `--force`. Start a new session afterwards; skills are
+named `<plugin>:<skill>`, such as `bigdft:bigdft-install`.
+
+### Pi
+
+```sh
+pi install git:github.com/BigDFT-group/BigDFT-Agents@main
+```
+
+This loads the `bigdft`, `bigdft-dev`, and `remotemanager` skills; turn
+individual ones off with `pi config`. Pi gets MCP servers separately, so add
+RemoteManager's once and check it:
+
+```sh
+pi mcp add remotemanager-generic -- uv tool run --quiet --from git+https://gitlab.com/luigigenovese/remotemanager-mcp.git@master remotemanager-generic-mcp
+pi mcp list
+```
+
+### OpenCode
+
+```sh
+opencode plugin add 'github:BigDFT-group/BigDFT-Agents#main'
+```
+
+This loads the `bigdft`, `bigdft-dev`, and `remotemanager` skills and starts
+the RemoteManager MCP server. To load only some, point OpenCode at a clone
+instead and list them in `options`:
+
+```json
+{ "plugins": [{ "package": "/path/to/BigDFT-Agents", "options": { "plugins": ["bigdft"] } }] }
+```
+
+### Anything else
+
+Open this repository in your agent and say:
+
+> Install BigDFT-Agents for this harness. Ask me which plugins I use, then
+> set up the MCP servers and skills for them.
+
+Or do it by hand: register the stdio servers from `plugins/remotemanager/.mcp.json`
+and `plugins/laraq/.mcp.json` with your harness, and install the skill
+directories you want:
+
+```text
+plugins/bigdft/skills/
+plugins/bigdft-dev/skills/
+plugins/remotemanager/skills/
+```
+
+## Configure
+
+`bigdft` and `bigdft-dev` need nothing. The other two keep their settings in
+local files, never in marketplace metadata, and each has a configuring skill
+that writes the file and checks it before any real work. Just ask the agent.
+
+| Plugin | Settings file | Skill |
+|---|---|---|
+| `remotemanager` | `~/.config/remotemanager-mcp/config.yaml`, plus a machine database | `remotemanager-configuring` |
+| `laraq` | `~/.laraq/config.toml` (or `LARAQ_CONFIG`): the embedding provider for docs search | `laraq-configuring` |
+
+## Running on a cluster
+
+Submitting and monitoring jobs, browsing remote files, and searching a
+machine's guide live in
+[HPC Rookery](https://github.com/william-dawson/hpc-rookery), which serves
+every machine, TGCC Irene included, through one server. Install it next to
+these plugins; its README covers the same harnesses. In Claude Code:
+
+```text
+/plugin marketplace add william-dawson/hpc-rookery
+/plugin install hpc@hpc-marketplace
+/plugin install hpc-irene@hpc-marketplace
+```
+
+## Development
+
+Each plugin's `.claude-plugin/plugin.json` and `.mcp.json` are the source of
+truth. The portable `plugin.json` and `mcp.json` that Hermes reads are
+generated from them:
+
+```bash
+python scripts/render_manifests.py           # regenerate
+python scripts/render_manifests.py --check   # fail if stale, or if the Codex manifest disagrees
+```
+
+The `laraq` server has its own tests:
+
+```bash
+cd server && uv run pytest tests/laraq_test_*.py -v
+```
+
+Design rules, harness targets, and how to test install commands are in
+[`AGENTS.md`](AGENTS.md).
