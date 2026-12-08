@@ -7,6 +7,15 @@ description: Use when defining or revising machine YAML files and user_overrides
 
 Use this skill when an agent needs to create or update a machine database entry such as `localhost.yaml` or `irene.yaml`, or when it needs to separate official machine data from user-specific overrides.
 
+## Shared catalog and facility tools
+
+Use the [RemoteComputer catalog](https://gitlab.com/l_sim/remote/computers)
+as the shared machine database. Its `skills/remotecomputer/SKILL.md` covers
+platform and application selection and checks for reusable compilation recipes.
+Use HPC Rookery to inspect the live scheduler before running a campaign.
+Select the matching facility slug and keep Rookery login configuration and
+RemoteManager overrides in their local config files.
+
 ## Goal
 
 Produce two coherent inputs for the MCP server:
