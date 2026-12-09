@@ -12,8 +12,10 @@ Use this skill when an agent needs to create or update a machine database entry 
 Use the [RemoteComputer catalog](https://gitlab.com/l_sim/remote/computers)
 as the shared machine database. Its `skills/remotecomputer/SKILL.md` covers
 platform and application selection and checks for reusable compilation recipes.
-Use HPC Rookery to inspect the live scheduler before running a campaign.
-Select the matching facility slug and keep Rookery login configuration and
+For live scheduler checks, use HPC Rookery when the site has a facility entry.
+For sites such as Summer, use the site's scheduler over the configured SSH
+connection. Summer's catalog platform uses Torque (`qsub` and `qstat`). Check
+queue limits before rendering the job. Keep facility login settings and
 RemoteManager overrides in their local config files.
 
 ## Goal
