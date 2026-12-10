@@ -189,6 +189,16 @@ these plugins; its README covers the same harnesses. In Claude Code:
 /plugin install hpc-irene@hpc-marketplace
 ```
 
+Adastra is a Rookery facility. Its [upstream port](https://github.com/william-dawson/hpc-rookery/pull/17)
+must be included in the Rookery revision you install. Then install
+`hpc-adastra@hpc-marketplace` alongside `hpc@hpc-marketplace` and select
+`facility="adastra"` for live cluster operations.
+
+For repeated BigDFT runs or remote rebuilds, point the RemoteManager plugin at
+the [RemoteComputer catalog](https://gitlab.com/l_sim/remote/computers).
+Rookery supplies the facilities and live tools. The catalog supplies scheduler
+templates and application environments to RemoteManager campaigns.
+
 ## Development
 
 Each plugin's `.claude-plugin/plugin.json` and `.mcp.json` are the source of
