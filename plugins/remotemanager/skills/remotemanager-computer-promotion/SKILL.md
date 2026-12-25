@@ -25,13 +25,16 @@ The input can come from:
 
 - plain Python dictionaries,
 - `remotemanager_mcp.computer_context.get_machine_context(...)["platform"]` (the MCP package's own helper),
-- the optional `remotecomputer` package: `remotecomputer.get_platform_specs(...)`,
+- the optional `remotecomputer` package: `remotecomputer.get_machine_context(...)["platform"]` or `remotecomputer.get_platform_specs(...)`,
 - a host dictionary plus a platform dictionary that must be merged.
 
 The output is a `Computer` object that has been validated before it is used in a `Dataset` or MCP server.
 
-> **Note:** The `remotecomputer` package is an optional dependency
-> (`pip install remotemanager-mcp[machine]`). When it is not installed, the
+> **Note:** The `remotecomputer` package is an optional dependency. It is the
+> package of the [RemoteComputer catalog](https://gitlab.com/l_sim/remote/computers)
+> and is not on PyPI, so install it with the `machine` extra from Git:
+> `pip install "remotemanager-mcp[machine] @ git+https://gitlab.com/luigigenovese/remotemanager-mcp.git"`.
+> When it is not installed, the
 > MCP server falls back to its own YAML-based machine resolution. Python code
 > that imports `remotecomputer` directly requires it to be installed.
 
@@ -92,11 +95,20 @@ defaults = {
 If the machine information comes from `remotecomputer` (optional dependency), prefer this pattern:
 
 ```python
-from remotecomputer import get_platform_specs, get_application_specs
+from remotecomputer import get_machine_context
 
-platform_specs = get_platform_specs(host="irene", platform="frontend")
-application_specs = get_application_specs(host="irene", application="intel_oneapi_mpi")
+ctx = get_machine_context(
+    "irene",
+    platform="frontend",
+    application="1.9.7-RC_oneapi25",  # FILL: an application entry of irene.yaml
+)
+platform_specs = ctx["platform"]
+application_specs = ctx["application"]
 ```
+
+`get_platform_specs(host=..., platform=...)` and
+`get_application_specs(host=..., application=...)` resolve one section each
+when only one is needed.
 
 Then promote the `Computer` from `platform_specs`, but use application data when needed to fill execution details such as the remote Python interpreter.
 

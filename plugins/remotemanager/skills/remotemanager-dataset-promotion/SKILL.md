@@ -18,6 +18,7 @@ through MCP tools rather than Python calls:
 |--------------------|---------------------|
 | `Dataset(...)` | `create_campaign` |
 | `ds.append_run(args)` | `append_campaign_run` |
+| `with ds.lazy_append() as la: la.append_run(...)` | `append_campaign_runs(runs, lazy=True)` |
 | `ds.run()` | `run_campaign` |
 | `ds.wait()` | `wait_campaign` |
 | `ds.fetch_results()` | `fetch_campaign_results` |
@@ -50,6 +51,7 @@ Before using `Dataset`, verify the source function satisfies these constraints:
 - The function can run on the remote machine with the available Python environment.
 - The return value is JSON-serializable or already converted to Python intrinsic objects.
 - Any required input files are known explicitly.
+- Any helper functions, classes, or constants used by the registered callable are packaged for remote execution. If the callable depends on module-level helpers, decorate or wrap them with RemoteManager's `RemoteFunction` dependency mechanism before promotion, or make the registered callable self-contained.
 
 Preferred return types:
 
@@ -70,6 +72,14 @@ Avoid returning:
 Do not embed scheduler logic, host selection, or tool protocol logic inside the scientific function.
 
 The scientific helper should remain a plain Python function that can still be tested locally.
+
+Before registering the function globally, audit remote-packaging dependencies. A function that calls local helpers may work locally and still fail remotely if the Dataset serializer only captures the top-level callable. Typical symptoms are remote errors such as `NameError: name '_helper' is not defined`. For each non-builtin global referenced by the callable, either:
+
+- include it through RemoteManager's `RemoteFunction` dependency/decorator mechanism;
+- move the helper inside the registered callable when the helper is small and stable;
+- promote the helper into an importable module that is explicitly available on the remote Python path.
+
+Do not add a function to the MCP/global registry until this dependency path has been checked.
 
 ## Step 2: define the target machine with `Computer`
 
@@ -263,15 +273,18 @@ Useful `wait()` options:
 Use this sequence when promoting a function:
 
 1. test the function locally,
-2. build the `Computer`,
-3. call `Computer.test_connection()`,
-4. create the `Dataset`,
-5. append one minimal run,
-6. try `run(dry_run=True)` if appropriate,
-7. run the real job,
-8. fetch and inspect results.
+2. audit helper dependencies and apply `RemoteFunction` dependency handling or make the callable self-contained,
+3. build the `Computer`,
+4. call `Computer.test_connection()`,
+5. create the `Dataset`,
+6. inspect the generated repository/script and confirm that every helper name used by the callable is defined there,
+7. append one minimal run,
+8. try `run(dry_run=True)` if appropriate,
+9. run one real smoke-test job,
+10. fetch and inspect results before adding the function to a shared MCP/global registry,
+11. append and launch the full campaign only after the smoke test succeeds.
 
-Do not skip step 3. A broken `Computer` definition makes all later Dataset behavior harder to interpret.
+Do not skip the connection test (step 4) or the dependency-packaging checks (steps 2 and 6). A broken `Computer` definition or a missing `RemoteFunction` dependency makes all later Dataset behavior harder to interpret.
 
 ## BigDFT functions: validate locally before remote submission
 
@@ -285,4 +298,4 @@ calc_dry.run(input=inp, name="test", run_dir="local_test")
 # fix the input here if this raises, before wrapping it for Dataset
 ```
 
-This is in addition to, not a replacement for, `Dataset.run(dry_run=True)` in step 7 above -- the two dry runs check different things (input validity vs. remote submission plumbing).
+This is in addition to, not a replacement for, `Dataset.run(dry_run=True)` in step 8 above -- the two dry runs check different things (input validity vs. remote submission plumbing).
